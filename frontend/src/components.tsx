@@ -125,7 +125,10 @@ export function RiskMap({
       'Slope score markers': hotspotLayer,
       'Detailed slope polygons': slopeLayer,
     }, { collapsed: false }).addTo(instance)
-    const bounds = L.featureGroup([roads, hotspotLayer, slopeLayer]).getBounds()
+    const bounds = roadRisk.getBounds().extend(slopeLayer.getBounds())
+    for (const marker of bySlopeId.values()) {
+      bounds.extend(marker.getLatLng())
+    }
     if (bounds.isValid()) instance.fitBounds(bounds, { padding: [24, 24] })
 
     map.current = instance
