@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import ndvi
 from .config import get_settings
 from .models import Health, NdviSeries, Region
+from .risk_map import load_risk_map
 from .regions import REGIONS, REGIONS_BY_ID
 
 settings = get_settings()
@@ -52,6 +53,11 @@ def health() -> Health:
 @app.get("/api/regions", response_model=list[Region], tags=["data"])
 def list_regions() -> list[Region]:
     return REGIONS
+
+
+@app.get("/api/risk-map", tags=["data"])
+def risk_map() -> dict[str, object]:
+    return load_risk_map()
 
 
 @app.get("/api/regions/{region_id}/ndvi", response_model=NdviSeries, tags=["data"])

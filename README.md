@@ -1,52 +1,56 @@
-# Rospin NDVI Explorer
+# DN15 Landslide Risk Explorer
 
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)
-![React](https://img.shields.io/badge/React-Leaflet-61DAFB)
-![Azure Container Apps](https://img.shields.io/badge/deploys%20to-Azure%20Container%20Apps-0078D4)
+A Dockerized map dashboard for the Bicaz Lifeline research project. It displays the
+study's 38 slope units with model scores **H_A–H_D**, plus 708 DN15 road segments
+with preliminary geomorphology hazard scores.
 
-See how healthy the vegetation is in four Romanian regions, from **Sentinel-2** satellite images. No account, no API key. NDVI = (NIR - Red) / (NIR + Red): above 0.6 is healthy vegetation, near 0.1 is bare soil.
-
-![The app: satellite map and NDVI time series](docs/app.png)
-
-> **Start here:** the step-by-step tutorial for both repositories (Apps and Infra) is the [walkthrough](https://github.com/agi1clj/ROSPIN_Workshop_Infra/blob/main/docs/walkthrough.md). It takes you from a laptop to a running app on Azure.
-
-This is the **Apps** repository of the cloud workshop (ROSPIN Space Talks), usable on its own. Its companion is [ROSPIN_Workshop_Infra](https://github.com/agi1clj/ROSPIN_Workshop_Infra), which has the Terraform and the step-by-step walkthrough. Both are GitHub template repositories.
-
-Data needs no account or API key. The default *Sample* source is instant and works offline. *Live Sentinel-2* reads real satellite files and takes about a minute.
+The map is a research snapshot, not an operational warning system or final road-risk
+ranking. Final composite road risk requires validated slope-to-road exposure and
+Lifeline Isolation Index (LII) results. See the [RealizeX3 project](https://github.com/melisacedica/RealizeX3)
+for methodology, model definitions and study limitations.
 
 ## Run locally
+
+From this directory, with Docker running:
 
 ```bash
 docker compose up --build
 ```
 
-- App: http://localhost:3000
-- API docs: http://localhost:8000/docs
+- Dashboard: <http://localhost:3000>
+- API: <http://localhost:8000/docs>
+- Risk-map data: <http://localhost:8000/api/risk-map>
 
-Stop with `Ctrl+C`, then `docker compose down`.
+Stop with `Ctrl+C`, then run `docker compose down`.
+
+## Data snapshot
+
+`backend/app/risk_map.json` is generated from the RealizeX3 research repository's
+`data/shared/slope_hazards.parquet` and
+`outputs/dn15_geomorphology_hazard_3844.gpkg`. To refresh it, use an environment
+with GeoPandas, pandas and a Parquet engine installed:
+
+```bash
+python scripts/export_risk_map.py --research-project /path/to/RealizeX3
+```
+
+The app serves this precomputed snapshot; it does not need geospatial Python
+packages at runtime. Map tiles require an internet connection. Data attribution:
+RealizeX3 research outputs, modified Copernicus Sentinel-2 data, OpenStreetMap road
+network; map tiles © OpenStreetMap contributors.
 
 ## Deploy to Azure
 
-Follow the [walkthrough](https://github.com/agi1clj/ROSPIN_Workshop_Infra/blob/main/docs/walkthrough.md) in the Infra repository. After setup, every push to `main` that changes `backend/` or `frontend/` is tested, built into an image, pushed to Azure Container Registry and rolled out to Azure Container Apps.
+Use the [ROSPIN infrastructure walkthrough](https://github.com/agi1clj/ROSPIN_Workshop_Infra/blob/main/docs/walkthrough.md).
+The existing workshop Apps/Infra workflow builds and deploys this app; no new
+Azure services are required. Follow the walkthrough's cleanup step after testing to
+avoid ongoing registry costs.
 
-## Your challenge (use your AI agent)
+## Verify changes
 
-Open this folder in Claude Code, Gemini CLI, Codex or Copilot. They read `AGENTS.md` first. Ask the agent to add something, review the diff, push, and watch GitHub Actions deploy it. Ideas: a new region (your city), a forest-loss comparison, an NDVI colour legend on the map, a `/api/regions/{id}/ndvi` field for the best scene.
+```bash
+cd backend && pip install -r requirements-dev.txt && python -m pytest
+cd ../frontend && npm ci && npm run build
+```
 
-## Live deployment (fill in)
-
-- Frontend: <https://...>
-- Backend: <https://.../docs>
-
-## Architecture
-
-![Frontend and backend in Azure Container Apps, images in ACR, GitHub Actions with OIDC](docs/architecture.svg)
-
-## Data and credits
-
-Contains modified Copernicus Sentinel-2 data (2026), read from the public Earth Search catalogue and AWS Open Data archive. Map imagery (c) Esri, Maxar, Earthstar Geographics. App inspired by the agriculture analytics project [Virdis](https://github.com/Thanas-R/Virdis); no code was copied.
-
-## Contributing and license
-
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+`GET /health` and frontend `GET /healthz` remain available for Azure probes and CI.

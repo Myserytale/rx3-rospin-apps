@@ -18,6 +18,28 @@ def test_regions_listed() -> None:
     assert [r["id"] for r in client.get("/api/regions").json()] == [r.id for r in REGIONS]
 
 
+def test_risk_map_includes_model_scores_and_road_hazards() -> None:
+    response = client.get("/api/risk-map")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["metadata"]["status"] == "preliminary_hazard_snapshot"
+    assert "not final composite road risk" in body["metadata"]["note"]
+    assert body["slopes"]["type"] == "FeatureCollection"
+    assert body["roads"]["type"] == "FeatureCollection"
+    assert body["slopes"]["features"]
+    assert body["roads"]["features"]
+    assert all(
+        0 <= feature["properties"][model] <= 1
+        for feature in body["slopes"]["features"]
+        for model in ("H_A", "H_B", "H_C", "H_D")
+    )
+    assert all(
+        0 <= feature["properties"]["hazard_max_100"] <= 100
+        for feature in body["roads"]["features"]
+    )
+
+
 @pytest.mark.parametrize("region", REGIONS, ids=lambda r: r.id)
 def test_every_region_has_sample_data(region) -> None:
     body = client.get(f"/api/regions/{region.id}/ndvi").json()
