@@ -33,7 +33,15 @@ def export(research_project: Path, output: Path) -> None:
         layer="dn15_road_segments",
     )
 
-    required = {"slope_id", "slope_label", "n_egms_points", "mean_vel_mm_yr", *MODEL_COLUMNS}
+    required = {
+        "slope_id",
+        "slope_label",
+        "n_egms_points",
+        "mean_vel_mm_yr",
+        "centroid_lon",
+        "centroid_lat",
+        *MODEL_COLUMNS,
+    }
     missing = required.difference(hazards.columns)
     if missing:
         raise ValueError(f"slope_hazards.parquet is missing columns: {', '.join(sorted(missing))}")
@@ -41,7 +49,17 @@ def export(research_project: Path, output: Path) -> None:
     slopes["slope_id"] = slopes["slope_id"].astype(str)
     hazards["slope_id"] = hazards["slope_id"].astype(str)
     slope_data = slopes.merge(
-        hazards[["slope_id", "slope_label", "n_egms_points", "mean_vel_mm_yr", *MODEL_COLUMNS]],
+        hazards[
+            [
+                "slope_id",
+                "slope_label",
+                "n_egms_points",
+                "mean_vel_mm_yr",
+                "centroid_lon",
+                "centroid_lat",
+                *MODEL_COLUMNS,
+            ]
+        ],
         on="slope_id",
         how="left",
         validate="one_to_one",
@@ -63,6 +81,8 @@ def export(research_project: Path, output: Path) -> None:
             "label": str(row.slope_label),
             "egms_points": int(row.n_egms_points),
             "mean_velocity_mm_yr": number_or_none(row.mean_vel_mm_yr),
+            "centroid_lon": float(row.centroid_lon),
+            "centroid_lat": float(row.centroid_lat),
             **{model: float(getattr(row, model)) for model in MODEL_COLUMNS},
         }
         slope_features.append(

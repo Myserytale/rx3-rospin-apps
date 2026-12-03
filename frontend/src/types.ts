@@ -29,6 +29,8 @@ export interface SlopeProperties {
   label: string
   egms_points: number
   mean_velocity_mm_yr: number | null
+  centroid_lon: number
+  centroid_lat: number
   H_A: number
   H_B: number
   H_C: number

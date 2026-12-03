@@ -37,6 +37,7 @@ h2 { margin: 0; font-size: 1rem; letter-spacing: -.01em; }
 .map-panel, .ranking-panel { min-width: 0; padding: 16px; }
 .panel-heading { margin-bottom: 12px; }
 .map-status { color: #dfbd70; border-color: #68572e; font: 700 .63rem system-ui, sans-serif; letter-spacing: .1em; }
+.map-help { margin: -4px 0 10px; color: #8393a7; font-size: .72rem; line-height: 1.4; }
 .map { height: min(64vh, 650px); min-height: 400px; border-radius: 10px; overflow: hidden; background: #d8e0e5; }
 .leaflet-container { font-family: inherit; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { color: #17212b; }

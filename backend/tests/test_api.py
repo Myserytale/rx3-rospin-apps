@@ -35,6 +35,11 @@ def test_risk_map_includes_model_scores_and_road_hazards() -> None:
         for model in ("H_A", "H_B", "H_C", "H_D")
     )
     assert all(
+        -180 <= feature["properties"]["centroid_lon"] <= 180
+        and -90 <= feature["properties"]["centroid_lat"] <= 90
+        for feature in body["slopes"]["features"]
+    )
+    assert all(
         0 <= feature["properties"]["hazard_max_100"] <= 100
         for feature in body["roads"]["features"]
     )

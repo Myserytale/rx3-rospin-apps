@@ -4,6 +4,9 @@ A Dockerized map dashboard for the Bicaz Lifeline research project. It displays 
 study's 38 slope units with model scores **H_A–H_D**, plus 708 DN15 road segments
 with preliminary geomorphology hazard scores.
 
+For an uncluttered overview, the map emphasizes colored road lines and slope-score
+markers; detailed source polygons are available as an optional map layer.
+
 The map is a research snapshot, not an operational warning system or final road-risk
 ranking. Final composite road risk requires validated slope-to-road exposure and
 Lifeline Isolation Index (LII) results. See the [RealizeX3 project](https://github.com/melisacedica/RealizeX3)

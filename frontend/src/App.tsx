@@ -103,6 +103,10 @@ function App() {
                 </div>
                 <span className="map-status">PRELIMINARY</span>
               </div>
+              <p className="map-help">
+                Colored lines show road-segment hazard; circles mark slope-model locations.
+                Use the map layers to reveal detailed source polygons.
+              </p>
               <RiskMap data={data} model={model} focusSlopeId={focusSlopeId} />
               <div className="legend" aria-label="Map score legend">
                 <span><i className="low" />Low · &lt;30</span>
