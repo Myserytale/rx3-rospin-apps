@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System library required by rasterio (reads the Sentinel-2 files).
+# Keep the runtime system package set minimal while applying base-image security updates.
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libexpat1 \

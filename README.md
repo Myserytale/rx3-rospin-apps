@@ -1,16 +1,23 @@
-# DN15 Landslide Risk Explorer
+# DN15 Landslide & Lifeline Risk Explorer
 
-A Dockerized map dashboard for the Bicaz Lifeline research project. It displays the
-study's 38 slope units with model scores **H_A–H_D**, plus 708 DN15 road segments
-with preliminary geomorphology hazard scores.
+A Dockerized dashboard for the Bicaz Lifeline research project. It combines
+38 hillslope units, model scores **H_A–H_D**, a 708-segment geomorphology baseline,
+LII-weighted network links, 2020–2025 EGMS/ERA5-Land details, and 73 georeferenced
+historical road impacts.
 
-For an uncluttered overview, the map emphasizes colored road lines and slope-score
-markers; detailed source polygons are available as an optional map layer.
+The map supports model-specific and model-difference views, topographic and
+satellite basemaps, InSAR coverage filters, searchable slope rankings, a slope
+time-series drawer, historical impact overlays, and CSV export. LII-ranked links
+are highlighted separately from the static geomorphology baseline so the two
+different kinds of road score are not conflated.
 
-The map is a research snapshot, not an operational warning system or final road-risk
-ranking. Final composite road risk requires validated slope-to-road exposure and
-Lifeline Isolation Index (LII) results. See the [RealizeX3 project](https://github.com/melisacedica/RealizeX3)
-for methodology, model definitions and study limitations.
+This is a research snapshot, not an operational warning system. The checked-in
+LII table may be a preview; it ranks only network edges present in that snapshot.
+Historical metrics are exploratory and are not an independent holdout validation.
+Hospital travel-time examples are shown only for edges with a precomputed route
+case; the dashboard does not infer a nearest-hospital delay from network-wide means.
+See the [RealizeX3 project](https://github.com/melisacedica/RealizeX3) for
+methodology and study limitations.
 
 ## Run locally
 
@@ -28,26 +35,31 @@ Stop with `Ctrl+C`, then run `docker compose down`.
 
 ## Data snapshot
 
-`backend/app/risk_map.json` is generated from the RealizeX3 research repository's
-`data/shared/slope_hazards.parquet` and
-`outputs/dn15_geomorphology_hazard_3844.gpkg`. To refresh it, use an environment
-with GeoPandas, pandas and a Parquet engine installed:
+`backend/app/risk_map.json` is generated from the RealizeX3 research repository.
+The exporter reads the shared hazard table and GeoPackage, the current LII ranking
+table (preferring a shared/final table over the interim preview), historical
+validation products, and source EGMS/ERA5-Land data for the five featured slope
+time series.
+
+Run it with the RealizeX3 virtual environment, which contains the research
+dependencies:
 
 ```bash
-python scripts/export_risk_map.py --research-project /path/to/RealizeX3
+/path/to/RealizeX3/.venv/bin/python scripts/export_risk_map.py \
+  --research-project /path/to/RealizeX3
 ```
 
 The app serves this precomputed snapshot; it does not need geospatial Python
-packages at runtime. Map tiles require an internet connection. Data attribution:
-RealizeX3 research outputs, modified Copernicus Sentinel-2 data, OpenStreetMap road
-network; map tiles © OpenStreetMap contributors.
+packages at runtime. Basemap tiles require an internet connection. Data attribution:
+RealizeX3 research outputs, EGMS Sentinel-1, ERA5-Land, Cimpoeșu et al. (2025),
+OpenStreetMap road network; map tiles are attributed in the map controls.
 
 ## Deploy to Azure
 
 Use the [ROSPIN infrastructure walkthrough](https://github.com/agi1clj/ROSPIN_Workshop_Infra/blob/main/docs/walkthrough.md).
-The existing workshop Apps/Infra workflow builds and deploys this app; no new
-Azure services are required. Follow the walkthrough's cleanup step after testing to
-avoid ongoing registry costs.
+The existing Apps/Infra workflow builds and deploys this app; no new Azure services
+are required. Follow the walkthrough's cleanup step after testing to avoid ongoing
+registry costs.
 
 ## Verify changes
 

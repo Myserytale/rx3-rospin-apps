@@ -1,9 +1,6 @@
-import pytest
 from fastapi.testclient import TestClient
 
-from app import ndvi
 from app.main import app
-from app.regions import REGIONS
 
 client = TestClient(app)
 
@@ -14,25 +11,49 @@ def test_health_reports_version() -> None:
     assert body["version"]
 
 
-def test_regions_listed() -> None:
-    assert [r["id"] for r in client.get("/api/regions").json()] == [r.id for r in REGIONS]
+def test_root_points_to_risk_map() -> None:
+    assert client.get("/").json()["risk_map"] == "/api/risk-map"
 
 
-def test_risk_map_includes_model_scores_and_road_hazards() -> None:
+def test_risk_map_includes_models_coverage_and_lifeline_data() -> None:
     response = client.get("/api/risk-map")
 
     assert response.status_code == 200
     body = response.json()
-    assert body["metadata"]["status"] == "preliminary_hazard_snapshot"
-    assert "not final composite road risk" in body["metadata"]["note"]
+    assert body["metadata"]["status"] in {"lifeline_ranking_preview", "lifeline_ranked"}
     assert body["slopes"]["type"] == "FeatureCollection"
     assert body["roads"]["type"] == "FeatureCollection"
-    assert body["slopes"]["features"]
-    assert body["roads"]["features"]
+    assert body["lifeline_roads"]["type"] == "FeatureCollection"
+    assert body["historical_impacts"]["type"] == "FeatureCollection"
+    assert len(body["slopes"]["features"]) == 38
+    assert len(body["roads"]["features"]) == 708
+    assert body["lifeline_roads"]["features"]
+    assert len(body["historical_impacts"]["features"]) == 73
+    assert {"2", "1", "16", "32", "10"}.issubset(body["slope_details"])
+    assert len(body["slope_details"]["2"]["points"]) >= 300
+    assert body["slope_details"]["2"]["displacement_product"] == "L3_2D"
+    assert body["slope_details"]["10"]["displacement_product"] == "L2B_LOS"
+    assert body["slope_details"]["10"]["points"][0]["date"] == "2020-12-03"
+    assert any(
+        feature["properties"]["hospital_route_example"] is not None
+        for feature in body["lifeline_roads"]["features"]
+    )
+    validation = {item["model"]: item for item in body["metadata"]["historical_validation_models"]}
+    assert validation["H_C"]["roc_auc"] > validation["H_A"]["roc_auc"]
     assert all(
         0 <= feature["properties"][model] <= 1
         for feature in body["slopes"]["features"]
         for model in ("H_A", "H_B", "H_C", "H_D")
+    )
+    assert all(
+        feature["properties"]["insar_coverage"]
+        in {"prior_fallback", "egms_l3_2d", "egms_l2b_densified"}
+        for feature in body["slopes"]["features"]
+    )
+    assert all(
+        0 <= feature["properties"][f"risk_{model}"]
+        for feature in body["lifeline_roads"]["features"]
+        for model in "ABCD"
     )
     assert all(
         -180 <= feature["properties"]["centroid_lon"] <= 180
@@ -45,51 +66,8 @@ def test_risk_map_includes_model_scores_and_road_hazards() -> None:
     )
 
 
-@pytest.mark.parametrize("region", REGIONS, ids=lambda r: r.id)
-def test_every_region_has_sample_data(region) -> None:
-    body = client.get(f"/api/regions/{region.id}/ndvi").json()
-    assert body["source"] == "sample"
-    assert len(body["points"]) >= 3
-    assert all(-1 <= p["ndvi"] <= 1 for p in body["points"])
-    assert body["summary"]["status"] in {"bare", "stressed", "moderate", "healthy"}
-
-
-def test_unknown_region_is_404() -> None:
-    assert client.get("/api/regions/nowhere/ndvi").status_code == 404
-
-
-def test_invalid_region_id_is_422() -> None:
-    assert client.get("/api/regions/BAD_ID/ndvi").status_code == 422
-
-
-@pytest.mark.parametrize(
-    ("value", "status"), [(-0.1, "bare"), (0.3, "stressed"), (0.5, "moderate"), (0.8, "healthy")]
-)
-def test_ndvi_classification(value: float, status: str) -> None:
-    assert ndvi.classify(value) == status
-
-
-def test_live_failure_is_502(monkeypatch: pytest.MonkeyPatch) -> None:
-    ndvi._live_cache.clear()
-
-    def boom(_region):
-        raise RuntimeError("offline")
-
-    monkeypatch.setattr(ndvi, "live_series", boom)
-    assert client.get("/api/regions/cluj-farmland/ndvi?source=live").status_code == 502
-
-
-def test_live_result_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = []
-    sample = ndvi.sample_series(REGIONS[0])
-    assert sample is not None
-
-    def fake_live(_region):
-        calls.append(1)
-        return sample
-
-    monkeypatch.setattr(ndvi, "live_series", fake_live)
-    ndvi._live_cache.clear()
-    assert client.get("/api/regions/cluj-farmland/ndvi?source=live").status_code == 200
-    assert client.get("/api/regions/cluj-farmland/ndvi?source=live").status_code == 200
-    assert len(calls) == 1
+def test_unrelated_region_routes_are_removed() -> None:
+    assert client.get("/api/regions").status_code == 404
+    assert client.get("/api/regions/cluj-farmland/ndvi").status_code == 404
+    paths = client.get("/openapi.json").json()["paths"]
+    assert not any(path.startswith("/api/regions") for path in paths)
